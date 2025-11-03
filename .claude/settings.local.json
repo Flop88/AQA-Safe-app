@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat:*)",
+      "Bash(chmod +x \"C:\\Users\\User\\AndroidStudioProjects\\MyApplication\\run-tests.sh\")",
+      "Bash(adb shell pm list packages:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
