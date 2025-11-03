@@ -1,0 +1,85 @@
+package com.example.myapplication.utils
+
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+
+/**
+ * Утилита для запуска приложений
+ */
+class AppLauncher(private val device: UiDevice) {
+
+    /**
+     * Запускает приложение по package name
+     * @param packageName - имя пакета приложения
+     * @param waitTime - время ожидания после запуска (в миллисекундах)
+     * @throws IllegalStateException если приложение не установлено или не запустилось
+     */
+    fun launchApp(packageName: String, waitTime: Long = 5000L) {
+        Logger.info("Автоматический запуск приложения: $packageName")
+
+        // Возвращаемся на home screen
+        device.pressHome()
+        Thread.sleep(1000)
+
+        try {
+            // Запускаем через monkey
+            val result = device.executeShellCommand("monkey -p $packageName 1")
+            Logger.debug("Результат запуска: $result")
+
+            if (result.contains("No activities found") || result.contains("not installed")) {
+                throw IllegalStateException(
+                    "❌ Приложение $packageName не установлено на устройстве!\n\n" +
+                    "Для проверки установленных приложений выполните:\n" +
+                    "adb shell pm list packages | grep ${packageName.split(".").last()}\n\n" +
+                    "Для установки APK:\n" +
+                    "adb install -r путь/к/приложению.apk"
+                )
+            }
+
+            Logger.success("Приложение запущено")
+        } catch (e: Exception) {
+            Logger.error("Ошибка при запуске: ${e.message}")
+            throw IllegalStateException(
+                "❌ Не удалось запустить приложение $packageName\n" +
+                "Убедитесь, что:\n" +
+                "1. Приложение установлено на эмуляторе\n" +
+                "2. Название пакета правильное: $packageName\n\n" +
+                "Ошибка: ${e.message}"
+            )
+        }
+
+        // Ждем загрузки приложения
+        Logger.info("Ожидание загрузки приложения...")
+        Thread.sleep(waitTime)
+
+        // Проверяем что приложение открыто
+        verifyAppIsRunning(packageName)
+    }
+
+    /**
+     * Проверяет что приложение запущено
+     */
+    private fun verifyAppIsRunning(packageName: String) {
+        val isAppRunning = device.hasObject(By.pkg(packageName))
+        if (!isAppRunning) {
+            val currentApp = device.currentPackageName
+            throw IllegalStateException(
+                "❌ Приложение $packageName не запустилось!\n" +
+                "Текущее активное приложение: $currentApp\n\n" +
+                "Проверьте:\n" +
+                "1. Приложение установлено: adb shell pm list packages | grep ${packageName.split(".").last()}\n" +
+                "2. Правильность имени пакета\n" +
+                "3. Запустите приложение вручную и проверьте работает ли оно"
+            )
+        }
+        Logger.success("Приложение успешно запущено и готово к тестированию")
+    }
+
+    /**
+     * Проверяет установлено ли приложение
+     */
+    fun isAppInstalled(packageName: String): Boolean {
+        val result = device.executeShellCommand("pm list packages | grep $packageName")
+        return result.contains(packageName)
+    }
+}
