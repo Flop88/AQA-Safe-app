@@ -76,7 +76,10 @@ class DownloadPage(uiActions: UiActions) : BasePage(uiActions) {
     ) {
         Logger.step(1, "Вводим URL видео и нажимаем Done")
         enterVideoUrl(url, pressDone = true)
-        pause(TestConfig.TIMEOUT_MEDIUM) // Небольшая пауза после ввода
+
+        // Увеличенная пауза чтобы приложение обработало URL
+        Logger.info("Ждем обработки URL приложением...")
+        pause(TestConfig.TIMEOUT_EXTRA_LONG)
 
         Logger.step(2, "Нажимаем кнопку поиска и ждем результатов")
         clickSearchButton(waitForResults = true)

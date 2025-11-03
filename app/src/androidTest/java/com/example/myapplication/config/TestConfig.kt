@@ -29,6 +29,8 @@ object TestConfig {
         const val BTN_SEARCH = "com.example.savefromNew:id/button"
         const val TV_LABEL = "com.example.savefromNew:id/tv_label"
         const val BTN_DOWNLOAD = "com.example.savefromNew:id/btn_download"
+        const val IV_BACK = "com.example.savefromNew:id/iv_back"
+        const val IV_REFRESH = "com.example.savefromNew:id/iv_refresh"
     }
 
     // Тестовые данные

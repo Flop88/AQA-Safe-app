@@ -2,6 +2,7 @@ package com.example.myapplication.base
 
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.example.myapplication.config.TestConfig
 import com.example.myapplication.utils.AppLauncher
 import com.example.myapplication.utils.Logger
 import org.junit.Before
@@ -63,8 +64,10 @@ abstract class BaseTest {
         }
     }
 
-    // Флаг для отслеживания первого запуска
-    private var isFirstRun = true
+    companion object {
+        // Флаг для отслеживания первого запуска ВСЕХ тестов (общий для всех экземпляров)
+        private val firstRunMap = mutableMapOf<String, Boolean>()
+    }
 
     @Before
     fun baseSetup() {
@@ -84,31 +87,40 @@ abstract class BaseTest {
      */
     private fun handleAppRestart() {
         targetPackage?.let { pkg ->
+            // Определяем это первый запуск для данного пакета или нет
+            val testClassKey = "${this::class.java.name}_$pkg"
+            val isFirstRun = !firstRunMap.getOrDefault(testClassKey, false)
+
+            if (isFirstRun) {
+                firstRunMap[testClassKey] = true
+            }
+
             when {
-                // Первый запуск с перезапуском - запускаем с очисткой данных если нужно
-                isFirstRun && restartBeforeEachTest -> {
-                    isFirstRun = false
-                    if (clearDataOnRestart) {
+                // Включен перезапуск - ВСЕГДА перезапускаем
+                restartBeforeEachTest -> {
+                    if (isFirstRun) {
                         Logger.info("🔄 Первый запуск с очисткой данных...")
-                        appLauncher.clearAppData(pkg)
+                    } else {
+                        Logger.info("⚡ Перезапуск приложения перед тестом...")
                     }
-                    appLauncher.launchApp(pkg, waitTime = 5000L)
+
+                    // Используем resetApp если нужна очистка данных, иначе restartApp
+                    if (clearDataOnRestart) {
+                        appLauncher.resetApp(packageName = pkg, waitTime = 5000L)
+                    } else {
+                        appLauncher.restartApp(
+                            packageName = pkg,
+                            clearData = false,
+                            waitTime = 5000L
+                        )
+                    }
                 }
                 // Первый запуск БЕЗ перезапуска - onSetup() сам запустит
                 isFirstRun -> {
-                    isFirstRun = false
+                    Logger.info("ℹ️  Первый запуск - onSetup() запустит приложение")
                     // onSetup() сам запустит приложение
                 }
-                // Не первый запуск и включен перезапуск
-                restartBeforeEachTest -> {
-                    Logger.info("⚡ Перезапуск приложения перед тестом...")
-                    appLauncher.restartApp(
-                        packageName = pkg,
-                        clearData = clearDataOnRestart,
-                        waitTime = 5000L
-                    )
-                }
-                // Просто продолжаем с текущим состоянием
+                // Не первый запуск, перезапуск выключен
                 else -> {
                     Logger.info("ℹ️  Используется текущее состояние приложения")
                 }
@@ -154,5 +166,43 @@ abstract class BaseTest {
         }
 
         throw lastException ?: IllegalStateException("Неизвестная ошибка")
+    }
+
+    /**
+     * Вручную сбрасывает приложение в начальное состояние
+     * (останавливает, очищает данные, запускает заново)
+     * Используйте если нужен сброс внутри теста
+     */
+    protected fun resetApp() {
+        targetPackage?.let { pkg ->
+            Logger.info("🔄 Ручной сброс приложения...")
+            appLauncher.resetApp(packageName = pkg, waitTime = 5000L)
+            pause(TestConfig.TIMEOUT_MEDIUM)
+        } ?: run {
+            Logger.error("targetPackage не указан - невозможно сбросить приложение")
+        }
+    }
+
+    /**
+     * Проверяет установлено ли тестируемое приложение
+     */
+    protected fun isAppInstalled(): Boolean {
+        return targetPackage?.let { pkg ->
+            appLauncher.isAppInstalled(pkg)
+        } ?: false
+    }
+
+    /**
+     * Перезапускает приложение без очистки данных
+     * Используйте если нужно просто перезапустить приложение
+     */
+    protected fun restartApp() {
+        targetPackage?.let { pkg ->
+            Logger.info("🔄 Ручной перезапуск приложения...")
+            appLauncher.restartApp(packageName = pkg, clearData = false, waitTime = 5000L)
+            pause(TestConfig.TIMEOUT_MEDIUM)
+        } ?: run {
+            Logger.error("targetPackage не указан - невозможно перезапустить приложение")
+        }
     }
 }

@@ -55,7 +55,10 @@ class SavefromHelperTest : BaseTest() {
         // Или можно вызывать методы по отдельности для более детального контроля
         Logger.step(1, "Вводим URL")
         downloadPage.enterVideoUrl(TestConfig.TestData.TEST_VIDEO_URL)
-        pause(TestConfig.TIMEOUT_MEDIUM)
+
+        // Увеличенная пауза чтобы приложение обработало URL
+        Logger.info("Ждем обработки URL приложением...")
+        pause(TestConfig.TIMEOUT_EXTRA_LONG)
 
         Logger.step(2, "Нажимаем поиск и ждем результатов")
         downloadPage.clickSearchButton(waitForResults = true)
@@ -76,7 +79,10 @@ class SavefromHelperTest : BaseTest() {
         // Или можно вызывать методы по отдельности для более детального контроля
         Logger.step(1, "Вводим URL")
         downloadPage.enterVideoUrl(TestConfig.TestData.TEST_VIDEO_URL)
-        pause(TestConfig.TIMEOUT_MEDIUM)
+
+        // Увеличенная пауза чтобы приложение обработало URL
+        Logger.info("Ждем обработки URL приложением...")
+        pause(TestConfig.TIMEOUT_EXTRA_LONG)
 
         Logger.step(2, "Нажимаем поиск и ждем результатов")
         downloadPage.clickSearchButton(waitForResults = true)

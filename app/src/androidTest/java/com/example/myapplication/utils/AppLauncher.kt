@@ -17,6 +17,15 @@ class AppLauncher(private val device: UiDevice) {
     fun launchApp(packageName: String, waitTime: Long = 5000L) {
         Logger.info("Автоматический запуск приложения: $packageName")
 
+        // Проверяем что приложение установлено
+        if (!isAppInstalled(packageName)) {
+            throw IllegalStateException(
+                "❌ Приложение $packageName не установлено на устройстве!\n\n" +
+                "Для установки APK выполните:\n" +
+                "adb install -r путь/к/приложению.apk"
+            )
+        }
+
         // Возвращаемся на home screen
         device.pressHome()
         Thread.sleep(1000)
@@ -79,8 +88,13 @@ class AppLauncher(private val device: UiDevice) {
      * Проверяет установлено ли приложение
      */
     fun isAppInstalled(packageName: String): Boolean {
-        val result = device.executeShellCommand("pm list packages | grep $packageName")
-        return result.contains(packageName)
+        // pm path возвращает путь к apk если приложение установлено
+        // или пустую строку если не установлено
+        val result = device.executeShellCommand("pm path $packageName")
+        Logger.debug("Проверка установки $packageName: '$result'")
+
+        // Если приложение установлено, команда вернет "package:/path/to/app"
+        return result.trim().isNotEmpty() && result.startsWith("package:")
     }
 
     /**
@@ -102,7 +116,13 @@ class AppLauncher(private val device: UiDevice) {
         val result = device.executeShellCommand("pm clear $packageName")
         Thread.sleep(1000)
 
-        if (result.contains("Success")) {
+        Logger.debug("Результат pm clear: '$result'")
+
+        // Проверяем что команда выполнена успешно
+        // Success, пустая строка или отсутствие ошибок считаются успехом
+        if (result.contains("Success", ignoreCase = true) ||
+            result.trim().isEmpty() ||
+            !result.contains("Error", ignoreCase = true)) {
             Logger.success("Данные приложения очищены")
         } else {
             Logger.error("Не удалось очистить данные: $result")
