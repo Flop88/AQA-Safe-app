@@ -22,18 +22,19 @@ class SavefromHelperTest : BaseTest() {
     // Указываем package для автоматической диагностики при ошибках
     override val targetPackage = TestConfig.SAVEFROM_PACKAGE
 
+    // Включаем перезапуск приложения перед каждым тестом
+    override val restartBeforeEachTest = true
+
+    // Очищаем данные при перезапуске (каждый тест начинается с чистого состояния)
+    override val clearDataOnRestart = true
+
     override fun onSetup() {
         // Инициализируем Page Objects
         introductionPage = IntroductionPage(uiActions)
         downloadPage = DownloadPage(uiActions)
 
-        // Запускаем приложение
-        appLauncher.launchApp(
-            packageName = TestConfig.SAVEFROM_PACKAGE,
-            waitTime = TestConfig.TIMEOUT_LONG
-        )
-
-        // Даем время на просмотр экрана
+        // Приложение уже запущено в handleAppRestart() из BaseTest
+        // Просто даем время на загрузку
         pause(TestConfig.TIMEOUT_MEDIUM)
     }
 

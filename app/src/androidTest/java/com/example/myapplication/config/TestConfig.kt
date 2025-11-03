@@ -2,6 +2,12 @@ package com.example.myapplication.config
 
 /**
  * Централизованная конфигурация для всех тестов
+ *
+ * Здесь хранятся:
+ * - Package names приложений
+ * - Timeouts для различных операций
+ * - Resource IDs элементов UI
+ * - Тестовые данные
  */
 object TestConfig {
 

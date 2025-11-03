@@ -26,6 +26,19 @@ abstract class BaseTest {
     protected open val targetPackage: String? = null
 
     /**
+     * Перезапускать ли приложение перед каждым тестом
+     * По умолчанию false - запуск только один раз в setUp
+     */
+    protected open val restartBeforeEachTest: Boolean = false
+
+    /**
+     * Очищать ли данные при перезапуске
+     * Если true - полный сброс приложения (как первый запуск)
+     * Если false - просто перезапуск (данные сохраняются)
+     */
+    protected open val clearDataOnRestart: Boolean = false
+
+    /**
      * Правило для автоматической диагностики при падении теста
      */
     @get:Rule
@@ -50,14 +63,57 @@ abstract class BaseTest {
         }
     }
 
+    // Флаг для отслеживания первого запуска
+    private var isFirstRun = true
+
     @Before
     fun baseSetup() {
         device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         uiActions = UiActions(device)
         appLauncher = AppLauncher(device)
 
+        // Обрабатываем перезапуск приложения
+        handleAppRestart()
+
         // Вызываем setup наследника (если есть)
         onSetup()
+    }
+
+    /**
+     * Обрабатывает логику перезапуска приложения перед тестом
+     */
+    private fun handleAppRestart() {
+        targetPackage?.let { pkg ->
+            when {
+                // Первый запуск с перезапуском - запускаем с очисткой данных если нужно
+                isFirstRun && restartBeforeEachTest -> {
+                    isFirstRun = false
+                    if (clearDataOnRestart) {
+                        Logger.info("🔄 Первый запуск с очисткой данных...")
+                        appLauncher.clearAppData(pkg)
+                    }
+                    appLauncher.launchApp(pkg, waitTime = 5000L)
+                }
+                // Первый запуск БЕЗ перезапуска - onSetup() сам запустит
+                isFirstRun -> {
+                    isFirstRun = false
+                    // onSetup() сам запустит приложение
+                }
+                // Не первый запуск и включен перезапуск
+                restartBeforeEachTest -> {
+                    Logger.info("⚡ Перезапуск приложения перед тестом...")
+                    appLauncher.restartApp(
+                        packageName = pkg,
+                        clearData = clearDataOnRestart,
+                        waitTime = 5000L
+                    )
+                }
+                // Просто продолжаем с текущим состоянием
+                else -> {
+                    Logger.info("ℹ️  Используется текущее состояние приложения")
+                }
+            }
+        }
     }
 
     /**
